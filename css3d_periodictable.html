@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>three.js css3d - periodic table</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<link type="text/css" rel="stylesheet" href="main.css">
+		<style>
+			a {
+				color: #8ff;
+			}
+
+			#menu {
+				position: absolute;
+				bottom: 20px;
+				width: 100%;
+				text-align: center;
+			}
+
+			.element {
+				width: 120px;
+				height: 160px;
+				box-shadow: 0px 0px 12px rgba(0,255,255,0.5);
+				border: 1px solid rgba(127,255,255,0.25);
+				font-family: Helvetica, sans-serif;
+				text-align: center;
+				line-height: normal;
+				cursor: default;
+			}
+
+			.element:hover {
+				box-shadow: 0px 0px 12px rgba(0,255,255,0.75);
+				border: 1px solid rgba(127,255,255,0.75);
+			}
+
+				.element .number {
+					position: absolute;
+					top: 20px;
+					right: 20px;
+					font-size: 12px;
+					color: rgba(127,255,255,0.75);
+				}
+
+				.element .symbol {
+					position: absolute;
+					top: 40px;
+					left: 0px;
+					right: 0px;
+					font-size: 60px;
+					font-weight: bold;
+					color: rgba(255,255,255,0.75);
+					text-shadow: 0 0 10px rgba(0,255,255,0.95);
+				}
+
+				.element .details {
+					position: absolute;
+					bottom: 15px;
+					left: 0px;
+					right: 0px;
+					font-size: 12px;
+					color: rgba(127,255,255,0.75);
+				}
+
+			button {
+				color: rgba(127,255,255,0.75);
+				background: transparent;
+				outline: 1px solid rgba(127,255,255,0.75);
+				border: 0px;
+				padding: 5px 10px;
+				cursor: pointer;
+			}
+
+			button:hover {
+				background-color: rgba(0,255,255,0.5);
+			}
+
+			button:active {
+				color: #000000;
+				background-color: rgba(0,255,255,0.75);
+			}
+		</style>
+	</head>
+	<body>
+
+		<div id="info"><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> css3d - periodic table.</div>
+		<div id="container"></div>
+		<div id="menu">
+			<button id="table">TABLE</button>
+			<button id="sphere">SPHERE</button>
+			<button id="helix">HELIX</button>
+			<button id="grid">GRID</button>
+			<button id="pyramid">PYRAMID</button>
+		</div>
+
+		<script type="importmap">
+			{
+  				"imports": {
+    				"three": "./build/three.module.js",
+    				"three/addons/": "./jsm/addons/"
+  				}
+			}
+		</script> 
+
+		<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+		<script type="module">
+
+			import * as THREE from 'three';
+
+			import TWEEN from 'three/addons/libs/tween.module.js';
+			import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
+			import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+
+			
+			// Project Code
+			let csvArray = [];
+			
+			fetch('https://docs.google.com/spreadsheets/d/11huF4HkgzPtYYQmit69BGD0_FA8ZcQ-eZR5Tu8-y45w/export?format=csv&gid=309280214#gid=309280214')
+				.then(r => r.text())
+				.then(text => {
+				
+				const parsed = Papa.parse(text,{
+					header: true,
+					skipEmptyLines: true
+				})
+
+				csvArray = parsed.data;
+
+				init();
+				animate();
+
+				});
+
+			let camera, scene, renderer;
+			let controls;
+
+			const objects = [];
+			const targets = { table: [], sphere: [], helix: [], grid: [], pyramid: [] };
+
+			
+
+			function init() {
+
+				camera = new THREE.PerspectiveCamera( 40, window.innerWidth / window.innerHeight, 1, 10000 );
+				camera.position.z = 3000;
+
+				scene = new THREE.Scene();
+
+				// table
+
+				const columns = 20;
+				const spacingX = 160;
+				const spacingY = 200;
+				const rows = Math.ceil(csvArray.length / columns);
+
+				for ( let i = 0; i < csvArray.length; i ++ ) {
+
+					const element = document.createElement( 'div' );
+					element.className = 'element';
+					// Change Background Color Here
+					const rawNetWorth = csvArray[i]["Net Worth"]
+					const netWorth = parseFloat(rawNetWorth.replace(/[^0-9.-]+/g,''));
+					if (netWorth < 100000){
+						element.style.backgroundColor = '#EF3022';
+					} else if (netWorth >= 100000 && netWorth < 200000){
+						element.style.backgroundColor = '#FDCA35';
+					} else {
+						element.style.backgroundColor = '#3A9F48';
+					} 
+
+					// Change Details Here
+					const header = document.createElement( 'div' );
+					header.className = 'card-header';
+					header.innerHTML = `<span class="country">${csvArray[i].Country}</span>
+										<span class="age">${csvArray[i].Age}</span>`;
+					element.appendChild(header);
+
+					// Change Image Here
+					const imageUrl = csvArray[i]["Photo"]
+					const img = document.createElement('img');
+					img.src = imageUrl;
+					img.style.width = '100%';
+					img.style.height = '80px';
+					img.style.objectFit = 'cover';
+					img.style.borderRadius = '4px';
+					img.className = 'profile-img';
+					element.appendChild(img);
+
+					const name = document.createElement('div');
+					name.className = 'name';
+					name.textContent = csvArray[i].Name;
+					element.appendChild(name);
+
+					const interest = document.createElement('div');
+					interest.className = 'name';
+					interest.textContent = csvArray[i].Interest;
+					element.appendChild(interest);
+
+					const objectCSS = new CSS3DObject( element );
+					scene.add( objectCSS );
+					objects.push( objectCSS );
+
+					// Change Table Layout Here
+					const col = i % columns;
+					const row = Math.floor(i/columns);
+					
+					const object = new THREE.Object3D();
+					object.position.x = (col*spacingX) - ((columns-1)*spacingX) / 2;
+					object.position.y = -(row*spacingY) + ((rows-1)*spacingY) / 2;
+					object.position.z = 0;
+					targets.table.push( object );
+
+				}
+
+				// sphere
+
+				const vector = new THREE.Vector3();
+
+				for ( let i = 0, l = objects.length; i < l; i ++ ) {
+
+					const phi = Math.acos( - 1 + ( 2 * i ) / l );
+					const theta = Math.sqrt( l * Math.PI ) * phi;
+
+					const object = new THREE.Object3D();
+
+					object.position.setFromSphericalCoords( 800, phi, theta );
+
+					vector.copy( object.position ).multiplyScalar( 2 );
+
+					object.lookAt( vector );
+
+					targets.sphere.push( object );
+
+				}
+
+				// helix
+
+				for ( let i = 0, l = objects.length; i < l; i ++ ) {
+
+					const strand = i%2;
+					const index = Math.floor(i/2);
+
+					// Direction of Helix Rotation
+					let theta;
+
+					if (strand === 0){
+						theta = index * 0.2;
+					} else {
+						theta = -index * 0.2 + Math.PI;
+					}
+
+					const y =  - ( index * 25 ) + 500;
+
+					const object = new THREE.Object3D();
+
+					object.position.setFromCylindricalCoords( 500, theta, y );
+
+					const vector = new THREE.Vector3(
+						object.position.x*2,
+						object.position.y,
+						object.position.z*2
+					);
+
+					object.lookAt( vector );
+
+					targets.helix.push( object );
+
+				}
+
+				// grid
+
+				for ( let i = 0; i < objects.length; i ++ ) {
+
+					const object = new THREE.Object3D();
+
+					// X = 5
+					object.position.x = ( ( i % 5 ) * 400 ) - 800;
+					// Y = 4
+					object.position.y = ( - ( Math.floor( i / 5 ) % 4 ) * 400 ) + 800;
+					// Z = 10
+					object.position.z = ( Math.floor( i / 20 ) ) * 1000 - 2000;
+
+					targets.grid.push( object );
+
+				}
+
+				// pyramid
+
+				const pSpace = 160;
+				const layerHeight = 200;
+				
+				let index = 0;
+				let layer = 0;
+				
+				while(index < objects.length){
+
+					const size = layer + 1;
+					const half = (size - 1) * pSpace / 2;
+					const y = - (layer * layerHeight);
+
+					// Front Wall
+					for (let i = 0; i < size && index < objects.length; i++){
+						const object = new THREE.Object3D();
+
+						object.position.x = (i * pSpace) - half;
+						object.position.y = y;
+						object.position.z = half;
+
+						object.rotation.y = 0;
+
+						targets.pyramid.push(object);
+						index++;
+						console.log(y);
+					}
+					
+					// Back Wall
+					for (let i = 0; i < size && index < objects.length; i++){
+						const object = new THREE.Object3D();
+
+						object.position.x = (i * pSpace) - half;
+						object.position.y = y;
+						object.position.z = -half;
+
+						object.rotation.y = Math.PI;
+
+						targets.pyramid.push(object);
+						index++;
+					}
+
+					// Left Wall
+					for (let i = 1; i < size - 1 && index < objects.length; i++){
+						const object = new THREE.Object3D();
+
+						object.position.x = -half;
+						object.position.y = y;
+						object.position.z = (i * pSpace) - half;
+
+						object.rotation.y = Math.PI / 2;
+
+						targets.pyramid.push(object);
+						index++;
+					}
+
+					// Right Wall
+					for (let i = 1; i < size - 1 && index < objects.length; i++){
+						const object = new THREE.Object3D();
+
+						object.position.x = half;
+						object.position.y = y;
+						object.position.z = (i * pSpace) - half;
+
+						object.rotation.y = -Math.PI / 2;
+
+						targets.pyramid.push(object);
+						index++;
+					}
+
+					layer ++;
+
+				}
+
+				
+
+				
+
+				//
+
+				renderer = new CSS3DRenderer();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				document.getElementById( 'container' ).appendChild( renderer.domElement );
+
+				//
+
+				controls = new TrackballControls( camera, renderer.domElement );
+				controls.minDistance = 500;
+				controls.maxDistance = 6000;
+				controls.addEventListener( 'change', render );
+
+				const buttonTable = document.getElementById( 'table' );
+				buttonTable.addEventListener( 'click', function () {
+
+					transform( targets.table, 2000 );
+
+				} );
+
+				const buttonSphere = document.getElementById( 'sphere' );
+				buttonSphere.addEventListener( 'click', function () {
+
+					transform( targets.sphere, 2000 );
+
+				} );
+
+				const buttonHelix = document.getElementById( 'helix' );
+				buttonHelix.addEventListener( 'click', function () {
+
+					transform( targets.helix, 2000 );
+
+				} );
+
+				const buttonGrid = document.getElementById( 'grid' );
+				buttonGrid.addEventListener( 'click', function () {
+				
+					transform( targets.grid, 2000 );
+
+				} );
+
+				const buttonPyramid = document.getElementById('pyramid');
+				buttonPyramid.addEventListener('click', function(){
+
+					transform(targets.pyramid, 2000);
+
+				});
+
+				transform( targets.table, 2000 );
+
+				//
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function transform( targets, duration ) {
+
+				TWEEN.removeAll();
+
+				for ( let i = 0; i < objects.length; i ++ ) {
+
+					const object = objects[ i ];
+					const target = targets[ i ];
+
+					new TWEEN.Tween( object.position )
+						.to( { x: target.position.x, y: target.position.y, z: target.position.z }, Math.random() * duration + duration )
+						.easing( TWEEN.Easing.Exponential.InOut )
+						.start();
+
+					new TWEEN.Tween( object.rotation )
+						.to( { x: target.rotation.x, y: target.rotation.y, z: target.rotation.z }, Math.random() * duration + duration )
+						.easing( TWEEN.Easing.Exponential.InOut )
+						.start();
+
+				}
+
+				new TWEEN.Tween( this )
+					.to( {}, duration * 2 )
+					.onUpdate( render )
+					.start();
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+				render();
+
+			}
+
+			function animate() {
+
+				requestAnimationFrame( animate );
+
+				TWEEN.update();
+
+				controls.update();
+
+			}
+
+			function render() {
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

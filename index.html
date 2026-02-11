@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script src="https://accounts.google.com/gsi/client" async defer></script>
+        <link type="text/css" rel="stylesheet" href="signin.css">
+    </head>
+    <body>
+        <div class="page-center">
+            <form class="login-card">
+                <h1>Welcome Back!</h1>
+                <p>Login using your Google account here.</p><br>
+                <div    id="g_id_onload"
+                        data-client_id="263190045277-1a8g6u05v6itjc6b8srubo62pi5li2d7.apps.googleusercontent.com"
+                        data-callback="handleCredentialResponse">            
+                </div>
+                <div class="g_id_signin"></div>
+            </form>
+        </div>
+
+        <script>
+            function handleCredentialResponse(response){
+                console.log("Encoded JWT ID token: " + response.credential);
+
+                alert("Login Successful!")
+
+                window.location.href ="css3d_periodictable.html";
+            }
+
+        </script>
+                
+    </body>
+</html>
